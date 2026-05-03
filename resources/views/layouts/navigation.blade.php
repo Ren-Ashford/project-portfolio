@@ -101,6 +101,37 @@
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
+            
+            @hasrole('admin')
+            <x-responsive-nav-link :href="route('categories.index')" :active="request()->routeIs('categories.*')">
+                {{ __('Kategori') }}
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('locations.index')" :active="request()->routeIs('locations.*')">
+                {{ __('Lokasi') }}
+            </x-responsive-nav-link>
+            @endhasrole
+
+            @hasanyrole('admin|guru|pimpinan')
+            <x-responsive-nav-link :href="route('items.index')" :active="request()->routeIs('items.*')">
+                {{ __('Data Barang') }}
+            </x-responsive-nav-link>
+            @endhasanyrole
+
+            @hasrole('admin')
+            <x-responsive-nav-link :href="route('transactions.index')" :active="request()->routeIs('transactions.*')">
+                {{ __('Transaksi Masuk/Keluar') }}
+            </x-responsive-nav-link>
+
+            <x-responsive-nav-link :href="route('users.index')" :active="request()->routeIs('users.*')">
+                {{ __('Manajemen User') }}
+            </x-responsive-nav-link>
+            @endhasrole
+
+            @hasanyrole('admin|guru')
+            <x-responsive-nav-link :href="route('loans.index')" :active="request()->routeIs('loans.*')">
+                {{ __('Peminjaman') }}
+            </x-responsive-nav-link>
+            @endhasanyrole
         </div>
 
         <!-- Responsive Settings Options -->

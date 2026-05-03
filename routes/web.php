@@ -17,15 +17,18 @@ Route::get('/', function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-    
-    Route::resource('categories', CategoryController::class);
-    Route::resource('locations', LocationController::class);
-    Route::resource('items', ItemController::class);
-    Route::resource('transactions', TransactionController::class);
-    Route::resource('loans', LoanController::class);
+    // Admin Only Routes
+    Route::middleware(['role:admin'])->group(function () {
+        Route::resource('categories', CategoryController::class);
+        Route::resource('locations', LocationController::class);
+        Route::resource('transactions', TransactionController::class);
+        Route::resource('users', UserController::class);
+        Route::resource('items', ItemController::class)->except(['index', 'show']);
+    });
 
-    // User Management route (restricted to admin in UI, but added here)
-    Route::resource('users', UserController::class)->middleware('role:admin');
+    // All Auth Users
+    Route::resource('items', ItemController::class)->only(['index', 'show']);
+    Route::resource('loans', LoanController::class);
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
