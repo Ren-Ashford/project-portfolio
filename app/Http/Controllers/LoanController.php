@@ -27,8 +27,9 @@ class LoanController extends Controller
      */
     public function create()
     {
-        $items = Item::where('quantity', '>', 0)->get();
-        return view('loans.create', compact('items'));
+        $items = Item::with('category')->where('quantity', '>', 0)->get();
+        $categories = \App\Models\Category::all();
+        return view('loans.create', compact('items', 'categories'));
     }
 
     /**

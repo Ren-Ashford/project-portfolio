@@ -24,6 +24,7 @@ class StoreItemRequest extends FormRequest
         return [
             'item_code' => 'required|string|max:50|unique:items,item_code',
             'name' => 'required|string|max:255',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'category_id' => 'required|exists:categories,id',
             'location_id' => 'nullable|exists:locations,id',
             'brand' => 'nullable|string|max:255',

@@ -36,7 +36,12 @@ class ItemController extends Controller
     public function store(StoreItemRequest $request)
     {
         return DB::transaction(function () use ($request) {
-            $item = Item::create($request->validated());
+            $validated = $request->validated();
+            if ($request->hasFile('image')) {
+                $validated['image'] = $request->file('image')->store('items', 'public');
+            }
+            
+            $item = Item::create($validated);
 
             if ($item->quantity > 0) {
                 \App\Models\Transaction::create([
@@ -80,7 +85,16 @@ class ItemController extends Controller
         return DB::transaction(function () use ($request, $item) {
             $itemRecord = Item::lockForUpdate()->find($item->id);
             $oldQuantity = $itemRecord->quantity;
-            $itemRecord->update($request->validated());
+            $validated = $request->validated();
+            
+            if ($request->hasFile('image')) {
+                if ($itemRecord->image) {
+                    \Illuminate\Support\Facades\Storage::disk('public')->delete($itemRecord->image);
+                }
+                $validated['image'] = $request->file('image')->store('items', 'public');
+            }
+            
+            $itemRecord->update($validated);
             $newQuantity = $itemRecord->quantity;
 
             if ($oldQuantity !== $newQuantity) {
@@ -104,6 +118,10 @@ class ItemController extends Controller
      */
     public function destroy(Item $item)
     {
+        if ($item->image) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($item->image);
+        }
+        
         $item->delete();
 
         return redirect()->route('items.index')->with('success', 'Barang berhasil dihapus!');

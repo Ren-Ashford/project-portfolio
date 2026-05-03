@@ -30,6 +30,7 @@ class UpdateItemRequest extends FormRequest
                 Rule::unique('items', 'item_code')->ignore($this->item->id),
             ],
             'name' => 'required|string|max:255',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'category_id' => 'required|exists:categories,id',
             'location_id' => 'nullable|exists:locations,id',
             'brand' => 'nullable|string|max:255',
