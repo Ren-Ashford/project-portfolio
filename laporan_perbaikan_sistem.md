@@ -52,4 +52,24 @@ Saat Admin menekan tombol "Hapus" pada data barang atau kategori, *pop-up* yang 
 - Mengubah logika seluruh tombol "Hapus" di semua halaman (Barang, Kategori, User, Peminjaman, dll) untuk memicu animasi *pop-up* peringatan berwarna merah yang elegan dan profesional sebelum data benar-benar dihapus.
 
 ---
-*Catatan untuk Presentasi: Fokuskan penjelasan pada **Poin 1 dan 2**, karena kedua poin tersebut menunjukkan pemahaman yang mendalam mengenai arsitektur keamanan backend dan alur logika aplikasi dunia nyata.*
+
+## 6.Bug Fix: Race Condition & Integritas Data Transaksi
+**Masalah Sebelumnya:**
+Ketika dua orang meminjam barang yang sama di detik yang sama, sistem bisa mengurangi stok secara ganda tanpa terkontrol (*race condition*), membuat stok barang menjadi minus. Selain itu, jika terjadi *error* mendadak saat sistem sedang mengurangi stok barang namun belum sempat mencatat riwayat transaksi, data menjadi tidak konsisten (*corrupt*).
+
+**Solusi yang Diterapkan:**
+- Menambahkan **Database Transaction (`DB::transaction()`)** pada `LoanController` dan `ItemController`. Semua proses (meminjam, memotong stok, merekam transaksi) kini diikat menjadi satu kesatuan aksi. Jika salah satu gagal, semuanya dibatalkan secara otomatis (fitur *rollback*).
+- Menambahkan fitur **Pessimistic Locking (`lockForUpdate()`)** pada saat sistem membaca dan mengubah kuantitas stok barang, mencegah *user* lain memodifikasi barang yang sama dalam satu waktu yang bersamaan.
+
+---
+
+## 7.Peningkatan Keamanan: Role-Based Access Control (RBAC) 
+**Masalah Sebelumnya:**
+User biasa yang sudah *login* bisa saja secara iseng mengetikkan rute rahasia di URL *browser* (misalnya `/categories` atau `/users`) untuk mengakses dan memodifikasi data kategori barang atau bahkan menghapus data user lain karena batasan keamanan baru sebatas tampilan antar-muka saja.
+
+**Solusi yang Diterapkan:**
+- Mengamankan level server/*routing* dengan menerapkan *middleware* dari Spatie Laravel Permission (`role:admin`) secara tegas pada `routes/web.php`. Kini, menu Kategori, Lokasi, Transaksi, dan Manajemen User benar-benar di-blok di tingkat server jika diakses oleh user biasa/Siswa.
+- Menambahkan arahan `@hasrole('admin')` dan `@hasanyrole` pada menu navigasi versi *mobile* (responsif) di `navigation.blade.php` sehingga susunan menu di layar ponsel mengikuti aturan keamanan yang sama dengan layar *desktop*.
+
+---
+*Catatan untuk Presentasi: Fokuskan penjelasan pada **Poin 1, 2, dan 6**, karena ketiga poin tersebut menunjukkan pemahaman yang mendalam mengenai arsitektur keamanan backend, integritas database, dan penanganan lalu lintas data pada aplikasi dunia nyata.*
