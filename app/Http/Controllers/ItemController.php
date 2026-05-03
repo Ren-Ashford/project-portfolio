@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateItemRequest;
 use App\Models\Item;
 use App\Models\Category;
 use App\Models\Location;
+use Illuminate\Support\Facades\DB;
 
 class ItemController extends Controller
 {
@@ -34,20 +35,22 @@ class ItemController extends Controller
      */
     public function store(StoreItemRequest $request)
     {
-        $item = Item::create($request->validated());
+        return DB::transaction(function () use ($request) {
+            $item = Item::create($request->validated());
 
-        if ($item->quantity > 0) {
-            \App\Models\Transaction::create([
-                'item_id' => $item->id,
-                'user_id' => auth()->id(),
-                'type' => 'in',
-                'quantity' => $item->quantity,
-                'transaction_date' => now(),
-                'description' => 'Stok awal (Barang baru)',
-            ]);
-        }
+            if ($item->quantity > 0) {
+                \App\Models\Transaction::create([
+                    'item_id' => $item->id,
+                    'user_id' => auth()->id(),
+                    'type' => 'in',
+                    'quantity' => $item->quantity,
+                    'transaction_date' => now(),
+                    'description' => 'Stok awal (Barang baru)',
+                ]);
+            }
 
-        return redirect()->route('items.index')->with('success', 'Barang berhasil ditambahkan!');
+            return redirect()->route('items.index')->with('success', 'Barang berhasil ditambahkan!');
+        });
     }
 
     /**
@@ -74,23 +77,26 @@ class ItemController extends Controller
      */
     public function update(UpdateItemRequest $request, Item $item)
     {
-        $oldQuantity = $item->quantity;
-        $item->update($request->validated());
-        $newQuantity = $item->quantity;
+        return DB::transaction(function () use ($request, $item) {
+            $itemRecord = Item::lockForUpdate()->find($item->id);
+            $oldQuantity = $itemRecord->quantity;
+            $itemRecord->update($request->validated());
+            $newQuantity = $itemRecord->quantity;
 
-        if ($oldQuantity !== $newQuantity) {
-            $difference = $newQuantity - $oldQuantity;
-            \App\Models\Transaction::create([
-                'item_id' => $item->id,
-                'user_id' => auth()->id(),
-                'type' => $difference > 0 ? 'in' : 'out',
-                'quantity' => abs($difference),
-                'transaction_date' => now(),
-                'description' => 'Penyesuaian stok manual oleh Admin',
-            ]);
-        }
+            if ($oldQuantity !== $newQuantity) {
+                $difference = $newQuantity - $oldQuantity;
+                \App\Models\Transaction::create([
+                    'item_id' => $itemRecord->id,
+                    'user_id' => auth()->id(),
+                    'type' => $difference > 0 ? 'in' : 'out',
+                    'quantity' => abs($difference),
+                    'transaction_date' => now(),
+                    'description' => 'Penyesuaian stok manual oleh Admin',
+                ]);
+            }
 
-        return redirect()->route('items.index')->with('success', 'Barang berhasil diperbarui!');
+            return redirect()->route('items.index')->with('success', 'Barang berhasil diperbarui!');
+        });
     }
 
     /**

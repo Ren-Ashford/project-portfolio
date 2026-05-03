@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateLoanRequest;
 use App\Models\Loan;
 use App\Models\Item;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class LoanController extends Controller
 {
@@ -35,40 +36,42 @@ class LoanController extends Controller
      */
     public function store(StoreLoanRequest $request)
     {
-        $item = Item::find($request->item_id);
+        return DB::transaction(function () use ($request) {
+            $item = Item::lockForUpdate()->find($request->item_id);
 
-        // Check if there's enough quantity
-        if ((int) $item->quantity < (int) $request->quantity) {
-            return redirect()->back()->with('error', 'Jumlah barang tidak cukup untuk dipinjam.');
-        }
+            // Check if there's enough quantity
+            if ((int) $item->quantity < (int) $request->quantity) {
+                return redirect()->back()->with('error', 'Jumlah barang tidak cukup untuk dipinjam.');
+            }
 
-        // Create loan
-        $loan = Loan::create([
-            'item_id' => $request->item_id,
-            'user_id' => Auth::id(),
-            'quantity' => $request->quantity,
-            'borrow_date' => now(),
-            'return_date' => $request->return_date,
-            'status' => 'borrowed',
-            'notes' => $request->notes,
-        ]);
+            // Create loan
+            $loan = Loan::create([
+                'item_id' => $request->item_id,
+                'user_id' => Auth::id(),
+                'quantity' => $request->quantity,
+                'borrow_date' => now(),
+                'return_date' => $request->return_date,
+                'status' => 'borrowed',
+                'notes' => $request->notes,
+            ]);
 
-        // Reduce item quantity
-        $item->update([
-            'quantity' => $item->quantity - $request->quantity,
-        ]);
+            // Reduce item quantity
+            $item->update([
+                'quantity' => $item->quantity - $request->quantity,
+            ]);
 
-        // Auto-record transaction out
-        \App\Models\Transaction::create([
-            'item_id' => $request->item_id,
-            'user_id' => Auth::id(),
-            'type' => 'out',
-            'quantity' => $request->quantity,
-            'transaction_date' => now(),
-            'description' => 'Dipinjam oleh ' . Auth::user()->name,
-        ]);
+            // Auto-record transaction out
+            \App\Models\Transaction::create([
+                'item_id' => $request->item_id,
+                'user_id' => Auth::id(),
+                'type' => 'out',
+                'quantity' => $request->quantity,
+                'transaction_date' => now(),
+                'description' => 'Dipinjam oleh ' . Auth::user()->name,
+            ]);
 
-        return redirect()->route('loans.index')->with('success', 'Peminjaman berhasil dibuat!');
+            return redirect()->route('loans.index')->with('success', 'Peminjaman berhasil dibuat!');
+        });
     }
 
     /**
@@ -97,49 +100,58 @@ class LoanController extends Controller
     {
         $this->authorize('update', $loan);
 
-        $oldStatus = $loan->status;
-        $newStatus = $request->status;
+        return DB::transaction(function () use ($request, $loan) {
+            $item = Item::lockForUpdate()->find($loan->item_id);
+            $loanRecord = Loan::lockForUpdate()->find($loan->id);
 
-        // If transitioning from borrowed/overdue to returned
-        if ($newStatus === 'returned' && in_array($oldStatus, ['borrowed', 'overdue'])) {
-            $loan->item->update([
-                'quantity' => $loan->item->quantity + $loan->quantity,
-            ]);
+            $oldStatus = $loanRecord->status;
+            $newStatus = $request->status;
 
-            $loan->update(['returned_at' => now()]);
+            // If transitioning from borrowed/overdue to returned
+            if ($newStatus === 'returned' && in_array($oldStatus, ['borrowed', 'overdue'])) {
+                $item->update([
+                    'quantity' => $item->quantity + $loanRecord->quantity,
+                ]);
 
-            // Auto-record transaction in
-            \App\Models\Transaction::create([
-                'item_id' => $loan->item_id,
-                'user_id' => Auth::id(),
-                'type' => 'in',
-                'quantity' => $loan->quantity,
-                'transaction_date' => now(),
-                'description' => 'Dikembalikan oleh ' . ($loan->user->name ?? 'Peminjam'),
-            ]);
-        }
+                $loanRecord->update(['returned_at' => now()]);
 
-        // If transitioning from returned to borrowed/overdue (un-returning)
-        if (in_array($newStatus, ['borrowed', 'overdue']) && $oldStatus === 'returned') {
-            $loan->item->update([
-                'quantity' => $loan->item->quantity - $loan->quantity,
-            ]);
+                // Auto-record transaction in
+                \App\Models\Transaction::create([
+                    'item_id' => $loanRecord->item_id,
+                    'user_id' => Auth::id(),
+                    'type' => 'in',
+                    'quantity' => $loanRecord->quantity,
+                    'transaction_date' => now(),
+                    'description' => 'Dikembalikan oleh ' . ($loanRecord->user->name ?? 'Peminjam'),
+                ]);
+            }
 
-            $loan->update(['returned_at' => null]);
+            // If transitioning from returned to borrowed/overdue (un-returning)
+            if (in_array($newStatus, ['borrowed', 'overdue']) && $oldStatus === 'returned') {
+                if ((int) $item->quantity < (int) $loanRecord->quantity) {
+                    return redirect()->back()->with('error', 'Jumlah barang tidak cukup untuk mengaktifkan kembali pinjaman.');
+                }
 
-            \App\Models\Transaction::create([
-                'item_id' => $loan->item_id,
-                'user_id' => Auth::id(),
-                'type' => 'out',
-                'quantity' => $loan->quantity,
-                'transaction_date' => now(),
-                'description' => 'Pinjaman diaktifkan kembali oleh ' . Auth::user()->name,
-            ]);
-        }
+                $item->update([
+                    'quantity' => $item->quantity - $loanRecord->quantity,
+                ]);
 
-        $loan->update($request->validated());
+                $loanRecord->update(['returned_at' => null]);
 
-        return redirect()->route('loans.index')->with('success', 'Peminjaman berhasil diperbarui!');
+                \App\Models\Transaction::create([
+                    'item_id' => $loanRecord->item_id,
+                    'user_id' => Auth::id(),
+                    'type' => 'out',
+                    'quantity' => $loanRecord->quantity,
+                    'transaction_date' => now(),
+                    'description' => 'Pinjaman diaktifkan kembali oleh ' . Auth::user()->name,
+                ]);
+            }
+
+            $loanRecord->update($request->validated());
+
+            return redirect()->route('loans.index')->with('success', 'Peminjaman berhasil diperbarui!');
+        });
     }
 
     /**
@@ -149,15 +161,20 @@ class LoanController extends Controller
     {
         $this->authorize('delete', $loan);
 
-        // If loan is still borrowed or overdue, return the quantity
-        if (in_array($loan->status, ['borrowed', 'overdue'])) {
-            $loan->item->update([
-                'quantity' => $loan->item->quantity + $loan->quantity,
-            ]);
-        }
+        return DB::transaction(function () use ($loan) {
+            $item = Item::lockForUpdate()->find($loan->item_id);
+            $loanRecord = Loan::lockForUpdate()->find($loan->id);
 
-        $loan->delete();
+            // If loan is still borrowed or overdue, return the quantity
+            if (in_array($loanRecord->status, ['borrowed', 'overdue'])) {
+                $item->update([
+                    'quantity' => $item->quantity + $loanRecord->quantity,
+                ]);
+            }
 
-        return redirect()->route('loans.index')->with('success', 'Peminjaman berhasil dihapus!');
+            $loanRecord->delete();
+
+            return redirect()->route('loans.index')->with('success', 'Peminjaman berhasil dihapus!');
+        });
     }
 }
