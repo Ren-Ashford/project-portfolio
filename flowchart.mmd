@@ -1,0 +1,50 @@
+graph TD
+    classDef startEnd fill:#f9f,stroke:#333,stroke-width:2px;
+    classDef process fill:#bbf,stroke:#333,stroke-width:2px;
+    classDef decision fill:#ff9,stroke:#333,stroke-width:2px;
+    classDef autoProcess fill:#dfd,stroke:#333,stroke-width:2px;
+    classDef database fill:#fcf,stroke:#333,stroke-width:2px;
+
+    A([Mulai]) --> B(Halaman Login)
+    B --> C{Autentikasi & Cek Role}
+    
+    C -->|Pimpinan| D[Halaman Dashboard & Laporan]
+    
+    C -->|Admin| E[Menu Administrator]
+    E --> F1[Manajemen Master Data]
+    E --> F2[Manajemen User]
+    E --> F3[Kelola Transaksi & Peminjaman]
+    
+    F1 --> G1(Tambah/Edit Kategori & Lokasi)
+    F1 --> G2(Tambah/Edit Barang)
+    
+    G2 --> H1{Sistem Cek Stok}
+    H1 -->|Stok Ditambahkan| I1[Sistem Otomatis Catat Transaksi Masuk]:::autoProcess
+    H1 -->|Stok Dikurangi| I2[Sistem Otomatis Catat Transaksi Keluar]:::autoProcess
+    I1 --> DB[(Database SQLite)]:::database
+    I2 --> DB
+    
+    C -->|Guru/Staff| J[Menu Guru]
+    J --> K(Peminjaman Barang)
+    
+    K --> L(Pilih Barang & Tentukan Tenggat Waktu)
+    L --> M{Apakah Stok Cukup?}
+    
+    M -->|Tidak| N["Tampilkan Pesan Error: Stok Kurang"]
+    M -->|Ya| O[Simpan Data Peminjaman]
+    
+    O --> P["Sistem Mencatat Waktu Pinjam (now)"]:::autoProcess
+    P --> Q[Sistem Mengurangi Stok Barang]:::autoProcess
+    Q --> R[Sistem Otomatis Catat Transaksi Keluar]:::autoProcess
+    R --> DB
+    
+    F3 --> S(Ubah Status Peminjaman)
+    S --> T{Status Baru?}
+    
+    T -->|Dikembalikan| U["Sistem Mencatat Waktu Kembali (now)"]:::autoProcess
+    U --> V[Sistem Menambah Stok Barang]:::autoProcess
+    V --> W[Sistem Otomatis Catat Transaksi Masuk]:::autoProcess
+    W --> DB
+    
+    T -->|Terlambat / Overdue| X[Simpan Status Tanpa Ubah Stok]
+    X --> DB
