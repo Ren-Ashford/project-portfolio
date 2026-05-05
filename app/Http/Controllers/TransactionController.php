@@ -7,6 +7,7 @@ use App\Models\Transaction;
 use App\Models\Item;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class TransactionController extends Controller
 {
@@ -35,35 +36,39 @@ class TransactionController extends Controller
      */
     public function store(StoreTransactionRequest $request)
     {
-        $item = Item::find($request->item_id);
+        return DB::transaction(function () use ($request) {
+            $item = Item::lockForUpdate()->find($request->item_id);
 
-        // Validate quantity for outgoing transaction
-        if ($request->type === 'out' && (int) $item->quantity < (int) $request->quantity) {
-            return redirect()->back()->with('error', 'Jumlah barang tidak cukup.');
-        }
+            // Validate quantity for outgoing transaction
+            if ($request->type === 'out' && (int) $item->quantity < (int) $request->quantity) {
+                return redirect()->back()->with('error', 'Jumlah barang tidak cukup.');
+            }
 
-        // Create transaction
-        Transaction::create([
-            'item_id' => $request->item_id,
-            'user_id' => Auth::id(),
-            'type' => $request->type,
-            'quantity' => $request->quantity,
-            'transaction_date' => $request->transaction_date,
-            'description' => $request->description,
-        ]);
-
-        // Update item quantity
-        if ($request->type === 'in') {
-            $item->update([
-                'quantity' => $item->quantity + $request->quantity,
+            // Create transaction
+            Transaction::create([
+                'item_id' => $request->item_id,
+                'user_id' => Auth::id(),
+                'type' => $request->type,
+                'quantity' => $request->quantity,
+                'transaction_date' => $request->transaction_date,
+                'description' => $request->description,
             ]);
-        } else {
-            $item->update([
-                'quantity' => $item->quantity - $request->quantity,
-            ]);
-        }
 
-        return redirect()->route('transactions.index')->with('success', 'Transaksi berhasil dicatat!');
+            // Update item quantity
+            if ($request->type === 'in') {
+                $item->update([
+                    'qty_good' => $item->qty_good + $request->quantity,
+                    'quantity' => $item->quantity + $request->quantity,
+                ]);
+            } else {
+                $item->update([
+                    'qty_good' => $item->qty_good - $request->quantity,
+                    'quantity' => $item->quantity - $request->quantity,
+                ]);
+            }
+
+            return redirect()->route('transactions.index')->with('success', 'Transaksi berhasil dicatat!');
+        });
     }
 
     /**
@@ -110,23 +115,27 @@ class TransactionController extends Controller
             return redirect()->route('transactions.index')->with('error', 'Anda tidak punya akses untuk menghapus transaksi.');
         }
 
-        $item = $transaction->item;
-        $type = $transaction->type;
-        $quantity = $transaction->quantity;
+        return DB::transaction(function () use ($transaction) {
+            $item = Item::lockForUpdate()->find($transaction->item_id);
+            $type = $transaction->type;
+            $quantity = $transaction->quantity;
 
-        // Reverse the transaction effect on item quantity
-        if ($type === 'in') {
-            $item->update([
-                'quantity' => $item->quantity - $quantity,
-            ]);
-        } else {
-            $item->update([
-                'quantity' => $item->quantity + $quantity,
-            ]);
-        }
+            // Reverse the transaction effect on item quantity
+            if ($type === 'in') {
+                $item->update([
+                    'qty_good' => $item->qty_good - $quantity,
+                    'quantity' => $item->quantity - $quantity,
+                ]);
+            } else {
+                $item->update([
+                    'qty_good' => $item->qty_good + $quantity,
+                    'quantity' => $item->quantity + $quantity,
+                ]);
+            }
 
-        $transaction->delete();
+            $transaction->delete();
 
-        return redirect()->route('transactions.index')->with('success', 'Transaksi berhasil dihapus!');
+            return redirect()->route('transactions.index')->with('success', 'Transaksi berhasil dihapus!');
+        });
     }
 }

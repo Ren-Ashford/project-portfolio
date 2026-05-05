@@ -28,6 +28,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // All Auth Users
     Route::resource('items', ItemController::class)->only(['index', 'show']);
+    Route::get('loans/export', [LoanController::class, 'exportCsv'])->name('loans.export');
     Route::resource('loans', LoanController::class);
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

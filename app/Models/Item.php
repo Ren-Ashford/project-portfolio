@@ -41,14 +41,6 @@ class Item extends Model
     }
 
     /**
-     * Scope to get items in certain condition
-     */
-    public function scopeByCondition($query, $condition)
-    {
-        return $query->where('condition', $condition);
-    }
-
-    /**
      * Get active borrowed quantity of this item
      */
     public function getActiveBorrowedQuantity()

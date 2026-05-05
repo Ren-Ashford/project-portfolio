@@ -27,7 +27,7 @@ class LoanController extends Controller
      */
     public function create()
     {
-        $items = Item::with('category')->where('quantity', '>', 0)->get();
+        $items = Item::with(['category', 'location'])->where('qty_good', '>', 0)->get();
         $categories = \App\Models\Category::all();
         return view('loans.create', compact('items', 'categories'));
     }
@@ -41,8 +41,8 @@ class LoanController extends Controller
             $item = Item::lockForUpdate()->find($request->item_id);
 
             // Check if there's enough quantity
-            if ((int) $item->quantity < (int) $request->quantity) {
-                return redirect()->back()->with('error', 'Jumlah barang tidak cukup untuk dipinjam.');
+            if ((int) $item->qty_good < (int) $request->quantity) {
+                return redirect()->back()->with('error', 'Jumlah barang baik tidak cukup untuk dipinjam.');
             }
 
             // Create loan
@@ -58,6 +58,7 @@ class LoanController extends Controller
 
             // Reduce item quantity
             $item->update([
+                'qty_good' => $item->qty_good - $request->quantity,
                 'quantity' => $item->quantity - $request->quantity,
             ]);
 
@@ -110,7 +111,9 @@ class LoanController extends Controller
 
             // If transitioning from borrowed/overdue to returned
             if ($newStatus === 'returned' && in_array($oldStatus, ['borrowed', 'overdue'])) {
+                $returnCond = $request->return_condition ?? 'qty_good';
                 $item->update([
+                    $returnCond => $item->$returnCond + $loanRecord->quantity,
                     'quantity' => $item->quantity + $loanRecord->quantity,
                 ]);
 
@@ -129,11 +132,12 @@ class LoanController extends Controller
 
             // If transitioning from returned to borrowed/overdue (un-returning)
             if (in_array($newStatus, ['borrowed', 'overdue']) && $oldStatus === 'returned') {
-                if ((int) $item->quantity < (int) $loanRecord->quantity) {
-                    return redirect()->back()->with('error', 'Jumlah barang tidak cukup untuk mengaktifkan kembali pinjaman.');
+                if ((int) $item->qty_good < (int) $loanRecord->quantity) {
+                    return redirect()->back()->with('error', 'Jumlah barang baik tidak cukup untuk mengaktifkan kembali pinjaman.');
                 }
 
                 $item->update([
+                    'qty_good' => $item->qty_good - $loanRecord->quantity,
                     'quantity' => $item->quantity - $loanRecord->quantity,
                 ]);
 
@@ -169,6 +173,7 @@ class LoanController extends Controller
             // If loan is still borrowed or overdue, return the quantity
             if (in_array($loanRecord->status, ['borrowed', 'overdue'])) {
                 $item->update([
+                    'qty_good' => $item->qty_good + $loanRecord->quantity,
                     'quantity' => $item->quantity + $loanRecord->quantity,
                 ]);
             }
@@ -177,5 +182,41 @@ class LoanController extends Controller
 
             return redirect()->route('loans.index')->with('success', 'Peminjaman berhasil dihapus!');
         });
+    }
+    public function exportCsv()
+    {
+        $loans = Loan::with(['item', 'user'])->latest()->get();
+
+        $headers = [
+            "Content-type"        => "text/csv",
+            "Content-Disposition" => "attachment; filename=riwayat_peminjaman_" . date('Y-m-d') . ".csv",
+            "Pragma"              => "no-cache",
+            "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
+            "Expires"             => "0"
+        ];
+
+        $columns = ['ID', 'Barang', 'Peminjam', 'Jumlah', 'Tanggal Pinjam', 'Batas Waktu', 'Waktu Kembali', 'Status', 'Catatan'];
+
+        $callback = function() use($loans, $columns) {
+            $file = fopen('php://output', 'w');
+            fputcsv($file, $columns);
+
+            foreach ($loans as $loan) {
+                fputcsv($file, [
+                    $loan->id,
+                    $loan->item->name ?? 'Barang Dihapus',
+                    $loan->user->name ?? 'User Dihapus',
+                    $loan->quantity,
+                    $loan->borrow_date,
+                    $loan->return_date,
+                    $loan->returned_at ?? '-',
+                    $loan->status,
+                    $loan->notes ?? '-'
+                ]);
+            }
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
     }
 }

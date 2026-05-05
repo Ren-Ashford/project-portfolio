@@ -37,6 +37,8 @@ class ItemController extends Controller
     {
         return DB::transaction(function () use ($request) {
             $validated = $request->validated();
+            $validated['quantity'] = $validated['qty_good'] + $validated['qty_minor_damage'] + $validated['qty_severe_damage'] + $validated['qty_lost'];
+
             if ($request->hasFile('image')) {
                 $validated['image'] = $request->file('image')->store('items', 'public');
             }
@@ -86,6 +88,7 @@ class ItemController extends Controller
             $itemRecord = Item::lockForUpdate()->find($item->id);
             $oldQuantity = $itemRecord->quantity;
             $validated = $request->validated();
+            $validated['quantity'] = $validated['qty_good'] + $validated['qty_minor_damage'] + $validated['qty_severe_damage'] + $validated['qty_lost'];
             
             if ($request->hasFile('image')) {
                 if ($itemRecord->image) {

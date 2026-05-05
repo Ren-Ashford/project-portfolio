@@ -47,22 +47,17 @@
                                     <p class="mt-1 text-sm text-gray-900">{{ $item->brand ?? '-' }}</p>
                                 </div>
                                 <div>
-                                    <label class="block text-sm font-medium text-gray-700">Jumlah</label>
-                                    <p class="mt-1 text-sm text-gray-900">{{ $item->quantity }}</p>
+                                    <label class="block text-sm font-medium text-gray-700">Total Stok</label>
+                                    <p class="mt-1 text-sm text-gray-900">{{ $item->quantity }} unit</p>
                                 </div>
                                 <div>
-                                    <label class="block text-sm font-medium text-gray-700">Kondisi</label>
-                                    <p class="mt-1 text-sm text-gray-900">
-                                        @if($item->condition == 'baik')
-                                            <span class="px-2 py-1 bg-green-100 text-green-800 text-xs font-semibold rounded-full uppercase">Baik</span>
-                                        @elseif($item->condition == 'rusak ringan')
-                                            <span class="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs font-semibold rounded-full uppercase">Rusak Ringan</span>
-                                        @elseif($item->condition == 'rusak berat')
-                                            <span class="px-2 py-1 bg-red-100 text-red-800 text-xs font-semibold rounded-full uppercase">Rusak Berat</span>
-                                        @else
-                                            <span class="px-2 py-1 bg-gray-100 text-gray-800 text-xs font-semibold rounded-full uppercase">Hilang</span>
-                                        @endif
-                                    </p>
+                                    <label class="block text-sm font-medium text-gray-700">Rincian Kondisi</label>
+                                    <div class="mt-1 flex flex-wrap gap-2">
+                                        <span class="px-2 py-1 bg-green-100 text-green-800 text-xs font-semibold rounded-full uppercase">Baik: {{ $item->qty_good }}</span>
+                                        <span class="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs font-semibold rounded-full uppercase">Rusak Ringan: {{ $item->qty_minor_damage }}</span>
+                                        <span class="px-2 py-1 bg-red-100 text-red-800 text-xs font-semibold rounded-full uppercase">Rusak Berat: {{ $item->qty_severe_damage }}</span>
+                                        <span class="px-2 py-1 bg-gray-100 text-gray-800 text-xs font-semibold rounded-full uppercase">Hilang: {{ $item->qty_lost }}</span>
+                                    </div>
                                 </div>
                             </div>
                         </div>

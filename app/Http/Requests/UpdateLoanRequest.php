@@ -25,6 +25,7 @@ class UpdateLoanRequest extends FormRequest
             'returned_at' => 'nullable|date',
             'status' => 'required|in:borrowed,returned,overdue',
             'notes' => 'nullable|string|max:500',
+            'return_condition' => 'nullable|required_if:status,returned|in:qty_good,qty_minor_damage,qty_severe_damage,qty_lost',
         ];
     }
 

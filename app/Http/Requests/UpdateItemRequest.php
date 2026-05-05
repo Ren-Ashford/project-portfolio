@@ -31,12 +31,15 @@ class UpdateItemRequest extends FormRequest
             ],
             'name' => 'required|string|max:255',
             'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'description' => 'nullable|string',
             'category_id' => 'required|exists:categories,id',
             'location_id' => 'nullable|exists:locations,id',
             'brand' => 'nullable|string|max:255',
             'spesifikasi' => 'nullable|string',
-            'condition' => 'required|in:baik,rusak ringan,rusak berat,hilang',
-            'quantity' => 'required|integer|min:0',
+            'qty_good' => 'required|integer|min:0',
+            'qty_minor_damage' => 'required|integer|min:0',
+            'qty_severe_damage' => 'required|integer|min:0',
+            'qty_lost' => 'required|integer|min:0',
         ];
     }
 
@@ -47,7 +50,7 @@ class UpdateItemRequest extends FormRequest
             'item_code.unique' => 'Kode barang sudah ada di sistem.',
             'name.required' => 'Nama barang harus diisi.',
             'category_id.required' => 'Kategori harus dipilih.',
-            'quantity.required' => 'Jumlah barang harus diisi.',
+            'qty_good.min' => 'Stok baik minimal 0.',
         ];
     }
 }

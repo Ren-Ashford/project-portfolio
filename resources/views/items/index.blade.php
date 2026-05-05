@@ -45,7 +45,7 @@
                         <!-- Image Section (Aspect Ratio) -->
                         <div class="aspect-[4/3] bg-gray-50 relative overflow-hidden border-b border-gray-100">
                             @if($item->image)
-                                <img src="{{ Storage::url($item->image) }}" alt="{{ $item->name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out">
+                                <img src="{{ asset('storage/' . $item->image) }}" alt="{{ $item->name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out">
                             @else
                                 <div class="w-full h-full flex flex-col items-center justify-center text-gray-300 bg-gray-50">
                                     <svg class="w-12 h-12 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
@@ -59,15 +59,9 @@
                                     {{ $item->item_code }}
                                 </span>
                                 
-                                @if($item->condition == 'baik')
-                                    <span class="px-2.5 py-1 bg-emerald-500 text-white text-xs font-bold rounded-md shadow-sm">Baik</span>
-                                @elseif($item->condition == 'rusak ringan')
-                                    <span class="px-2.5 py-1 bg-amber-500 text-white text-xs font-bold rounded-md shadow-sm">Rusak Ringan</span>
-                                @elseif($item->condition == 'rusak berat')
-                                    <span class="px-2.5 py-1 bg-red-500 text-white text-xs font-bold rounded-md shadow-sm">Rusak Berat</span>
-                                @else
-                                    <span class="px-2.5 py-1 bg-gray-500 text-white text-xs font-bold rounded-md shadow-sm">Hilang</span>
-                                @endif
+                                <span class="px-2.5 py-1 bg-indigo-500 text-white text-xs font-bold rounded-md shadow-sm" title="Total Aset (Semua Kondisi)">
+                                    Total: {{ $item->quantity }}
+                                </span>
                             </div>
                         </div>
 
@@ -78,17 +72,19 @@
                             
                             <div class="mt-auto pt-4 flex items-center justify-between border-t border-gray-50">
                                 <div>
-                                    <span class="text-[11px] font-medium text-gray-400 uppercase tracking-wider block mb-0.5">Stok Tersedia</span>
+                                    <span class="text-[11px] font-medium text-gray-400 uppercase tracking-wider block mb-0.5">Stok Baik (Bisa Dipinjam)</span>
                                     <div class="flex items-baseline gap-1">
-                                        <span class="text-2xl font-black {{ $item->quantity > 0 ? 'text-indigo-600' : 'text-red-500' }} leading-none">{{ $item->quantity }}</span>
+                                        <span class="text-2xl font-black {{ $item->qty_good > 0 ? 'text-emerald-600' : 'text-red-500' }} leading-none">{{ $item->qty_good }}</span>
                                         <span class="text-xs text-gray-500 font-medium">unit</span>
                                     </div>
                                 </div>
                                 <div class="text-right">
-                                    <span class="text-[11px] font-medium text-gray-400 uppercase tracking-wider block mb-1">Lokasi</span>
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-gray-100 text-gray-700">
-                                        {{ $item->location->name ?? '-' }}
-                                    </span>
+                                    <span class="text-[11px] font-medium text-gray-400 uppercase tracking-wider block mb-1">Kondisi Lain</span>
+                                    <div class="flex gap-1 justify-end text-[10px] font-bold">
+                                        <span class="text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-100" title="Rusak Ringan">RR: {{ $item->qty_minor_damage }}</span>
+                                        <span class="text-red-600 bg-red-50 px-1.5 py-0.5 rounded border border-red-100" title="Rusak Berat">RB: {{ $item->qty_severe_damage }}</span>
+                                        <span class="text-gray-600 bg-gray-50 px-1.5 py-0.5 rounded border border-gray-200" title="Hilang">H: {{ $item->qty_lost }}</span>
+                                    </div>
                                 </div>
                             </div>
 

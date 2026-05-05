@@ -9,6 +9,9 @@
         selectedItem: null, 
         selectedItemName: '', 
         selectedItemMax: 1,
+        selectedItemDesc: '',
+        selectedCategoryDesc: '',
+        selectedLocationDesc: '',
         searchQuery: '',
         filterCategory: ''
     }">
@@ -61,7 +64,7 @@
                                 x-transition:enter="transition ease-out duration-300"
                                 x-transition:enter-start="opacity-0 transform scale-95"
                                 x-transition:enter-end="opacity-100 transform scale-100"
-                                @click="if(selectedItem === {{ $item->id }}) { selectedItem = null; selectedItemName = ''; selectedItemMax = 1; } else { selectedItem = {{ $item->id }}; selectedItemName = '{{ addslashes($item->name) }}'; selectedItemMax = {{ $item->quantity }}; }"
+                                @click="if(selectedItem === {{ $item->id }}) { selectedItem = null; selectedItemName = ''; selectedItemMax = 1; selectedItemDesc = ''; selectedCategoryDesc = ''; selectedLocationDesc = ''; } else { selectedItem = {{ $item->id }}; selectedItemName = '{{ addslashes($item->name) }}'; selectedItemMax = {{ $item->quantity }}; selectedItemDesc = '{{ addslashes(str_replace(PHP_EOL, ' ', (string)($item->description ?? ''))) }}'; selectedCategoryDesc = '{{ addslashes(str_replace(PHP_EOL, ' ', (string)($item->category->description ?? ''))) }}'; selectedLocationDesc = '{{ addslashes(str_replace(PHP_EOL, ' ', (string)($item->location->description ?? ''))) }}'; }"
                                 :class="{
                                     'ring-2 ring-indigo-500 border-indigo-500 shadow-md transform -translate-y-1 bg-indigo-50/10': selectedItem === {{ $item->id }}, 
                                     'border-gray-200 hover:border-indigo-300 hover:shadow-md hover:-translate-y-0.5': selectedItem !== {{ $item->id }}
@@ -79,7 +82,7 @@
 
                                 <div class="aspect-[4/3] bg-gray-50 relative border-b border-gray-100 overflow-hidden">
                                     @if($item->image)
-                                        <img src="{{ Storage::url($item->image) }}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-in-out">
+                                        <img src="{{ asset('storage/' . $item->image) }}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-in-out">
                                     @else
                                         <div class="w-full h-full flex flex-col items-center justify-center text-gray-300 group-hover:text-indigo-200 transition-colors">
                                             <svg class="w-10 h-10 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
@@ -119,6 +122,23 @@
                                  x-text="selectedItemName || 'Belum ada barang dipilih'"
                                  :class="{'text-indigo-600': selectedItem}">
                             </div>
+                            
+                            <template x-if="selectedItem">
+                                <div class="mt-4 space-y-3 pt-4 border-t border-gray-200">
+                                    <div x-show="selectedItemDesc">
+                                        <span class="text-xs font-bold text-gray-500 uppercase">Spesifikasi/Deskripsi:</span>
+                                        <p class="text-sm text-gray-700 mt-0.5" x-text="selectedItemDesc"></p>
+                                    </div>
+                                    <div x-show="selectedCategoryDesc">
+                                        <span class="text-xs font-bold text-gray-500 uppercase">Info Kategori:</span>
+                                        <p class="text-sm text-gray-700 mt-0.5" x-text="selectedCategoryDesc"></p>
+                                    </div>
+                                    <div x-show="selectedLocationDesc">
+                                        <span class="text-xs font-bold text-gray-500 uppercase">Info Lokasi:</span>
+                                        <p class="text-sm text-gray-700 mt-0.5" x-text="selectedLocationDesc"></p>
+                                    </div>
+                                </div>
+                            </template>
                         </div>
 
                         <div class="space-y-6">

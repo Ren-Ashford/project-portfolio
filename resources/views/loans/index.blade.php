@@ -4,10 +4,16 @@
             <h2 class="font-semibold text-2xl text-gray-800 leading-tight">
                 Daftar Peminjaman
             </h2>
-            <a href="{{ route('loans.create') }}" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-5 rounded-lg shadow-md transition duration-200 ease-in-out transform hover:-translate-y-0.5 flex items-center gap-2">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
-                Pinjam Barang Baru
-            </a>
+            <div class="flex items-center gap-3">
+                <a href="{{ route('loans.export') }}" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-5 rounded-lg shadow-md transition duration-200 ease-in-out transform hover:-translate-y-0.5 flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Export CSV
+                </a>
+                <a href="{{ route('loans.create') }}" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-5 rounded-lg shadow-md transition duration-200 ease-in-out transform hover:-translate-y-0.5 flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    Pinjam Barang Baru
+                </a>
+            </div>
         </div>
     </x-slot>
 
@@ -46,7 +52,7 @@
                                     <div class="flex items-center gap-4">
                                         <div class="w-12 h-12 rounded-lg bg-gray-100 border border-gray-200 overflow-hidden flex-shrink-0">
                                             @if($l->item && $l->item->image)
-                                                <img src="{{ Storage::url($l->item->image) }}" class="w-full h-full object-cover">
+                                                <img src="{{ asset('storage/' . $l->item->image) }}" class="w-full h-full object-cover">
                                             @else
                                                 <div class="w-full h-full flex items-center justify-center text-gray-400">
                                                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
@@ -61,6 +67,9 @@
                                 </td>
                                 <td class="px-6 py-4">
                                     <div class="font-medium text-gray-800">{{ $l->user->name ?? 'User Dihapus' }}</div>
+                                    @if($l->notes)
+                                        <div class="text-xs text-gray-500 mt-1 line-clamp-2 italic" title="{{ $l->notes }}">"{{ $l->notes }}"</div>
+                                    @endif
                                 </td>
                                 <td class="px-6 py-4 text-center">
                                     <span class="inline-flex items-center justify-center px-2.5 py-1 text-xs font-bold bg-indigo-50 text-indigo-700 rounded-md ring-1 ring-inset ring-indigo-700/10">{{ $l->quantity }} Unit</span>
