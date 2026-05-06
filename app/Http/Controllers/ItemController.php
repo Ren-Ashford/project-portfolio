@@ -8,6 +8,8 @@ use App\Models\Item;
 use App\Models\Category;
 use App\Models\Location;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 
 class ItemController extends Controller
 {
@@ -40,7 +42,10 @@ class ItemController extends Controller
             $validated['quantity'] = $validated['qty_good'] + $validated['qty_minor_damage'] + $validated['qty_severe_damage'] + $validated['qty_lost'];
 
             if ($request->hasFile('image')) {
-                $validated['image'] = $request->file('image')->store('items', 'public');
+                $file = $request->file('image');
+                $filename = Str::random(40) . '.' . $file->getClientOriginalExtension();
+                $file->move(public_path('images/items'), $filename);
+                $validated['image'] = 'images/items/' . $filename;
             }
             
             $item = Item::create($validated);
@@ -91,10 +96,13 @@ class ItemController extends Controller
             $validated['quantity'] = $validated['qty_good'] + $validated['qty_minor_damage'] + $validated['qty_severe_damage'] + $validated['qty_lost'];
             
             if ($request->hasFile('image')) {
-                if ($itemRecord->image) {
-                    \Illuminate\Support\Facades\Storage::disk('public')->delete($itemRecord->image);
+                if ($itemRecord->image && File::exists(public_path($itemRecord->image))) {
+                    File::delete(public_path($itemRecord->image));
                 }
-                $validated['image'] = $request->file('image')->store('items', 'public');
+                $file = $request->file('image');
+                $filename = Str::random(40) . '.' . $file->getClientOriginalExtension();
+                $file->move(public_path('images/items'), $filename);
+                $validated['image'] = 'images/items/' . $filename;
             }
             
             $itemRecord->update($validated);
@@ -121,8 +129,8 @@ class ItemController extends Controller
      */
     public function destroy(Item $item)
     {
-        if ($item->image) {
-            \Illuminate\Support\Facades\Storage::disk('public')->delete($item->image);
+        if ($item->image && File::exists(public_path($item->image))) {
+            File::delete(public_path($item->image));
         }
         
         $item->delete();

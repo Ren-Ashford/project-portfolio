@@ -5,7 +5,7 @@
             <div class="mb-4">
                 <label class="block mb-1 font-medium text-gray-700">Gambar Barang</label>
                 @if($item->image)
-                    <div class="mb-3"><img src="{{ asset('storage/' . $item->image) }}" alt="{{ $item->name }}" class="h-32 w-auto object-cover rounded shadow-md"></div>
+                    <div class="mb-3"><img src="{{ asset($item->image) }}" alt="{{ $item->name }}" class="h-32 w-auto object-cover rounded shadow-md"></div>
                 @endif
                 <input type="file" name="image" accept="image/*" class="w-full rounded border-gray-300 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
             </div>
