@@ -5,10 +5,12 @@
                 Daftar Peminjaman
             </h2>
             <div class="flex items-center gap-3">
+                @hasanyrole('admin|pimpinan')
                 <a href="{{ route('loans.export') }}" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-5 rounded-lg shadow-md transition duration-200 ease-in-out transform hover:-translate-y-0.5 flex items-center gap-2">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
                     Export CSV
                 </a>
+                @endhasanyrole
                 <a href="{{ route('loans.create') }}" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-5 rounded-lg shadow-md transition duration-200 ease-in-out transform hover:-translate-y-0.5 flex items-center gap-2">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
                     Pinjam Barang Baru
@@ -31,6 +33,32 @@
                     <span class="font-medium">{{ session('error') }}</span>
                 </div>
             @endif
+
+            <div class="mb-6 bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+                <form action="{{ route('loans.index') }}" method="GET" class="flex flex-col sm:flex-row gap-4">
+                    <div class="flex-1">
+                        <label for="search" class="sr-only">Cari</label>
+                        <input type="text" name="search" id="search" value="{{ request('search') }}" placeholder="Cari nama barang atau peminjam..." class="w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-lg shadow-sm">
+                    </div>
+                    <div class="sm:w-64">
+                        <label for="category" class="sr-only">Kategori</label>
+                        <select name="category" id="category" class="w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-lg shadow-sm">
+                            <option value="">Semua Kategori</option>
+                            @foreach($categories as $cat)
+                                <option value="{{ $cat->id }}" {{ request('category') == $cat->id ? 'selected' : '' }}>{{ $cat->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <button type="submit" class="bg-gray-800 hover:bg-gray-900 text-white font-bold py-2 px-6 rounded-lg shadow-md transition duration-200">
+                        Filter
+                    </button>
+                    @if(request()->hasAny(['search', 'category']))
+                        <a href="{{ route('loans.index') }}" class="bg-red-50 hover:bg-red-100 text-red-600 font-bold py-2 px-6 rounded-lg transition duration-200 text-center">
+                            Reset
+                        </a>
+                    @endif
+                </form>
+            </div>
 
             <div class="bg-white shadow-sm sm:rounded-2xl overflow-hidden border border-gray-100">
                 <div class="overflow-x-auto">

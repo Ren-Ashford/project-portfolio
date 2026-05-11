@@ -19,8 +19,13 @@ class DashboardController extends Controller
 
         $items = Item::with(['category', 'location'])->latest()->take(5)->get();
         
-        $lowStockItems = Item::where('qty_good', '<=', 5)->get();
-        $topBorrowedItems = Item::withCount('loans')->orderBy('loans_count', 'desc')->take(5)->get();
+        $lowStockItems = collect();
+        $topBorrowedItems = collect();
+
+        if (auth()->user()->hasAnyRole(['admin', 'pimpinan'])) {
+            $lowStockItems = Item::where('qty_good', '<=', 5)->get();
+            $topBorrowedItems = Item::withCount('loans')->orderBy('loans_count', 'desc')->take(5)->get();
+        }
 
         return view('dashboard', compact('totalItems', 'totalCategories', 'totalLocations', 'activeLoans', 'items', 'lowStockItems', 'topBorrowedItems'));
     }

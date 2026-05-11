@@ -14,12 +14,35 @@ class TransactionController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(\Illuminate\Http\Request $request)
     {
-        $transactions = Transaction::with(['item', 'user'])
-            ->latest()
-            ->get();
-        return view('transactions.index', compact('transactions'));
+        $query = Transaction::with(['item', 'user']);
+
+        // Fitur Pencarian
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->whereHas('item', function ($q2) use ($search) {
+                    $q2->where('name', 'like', "%{$search}%")
+                       ->orWhere('item_code', 'like', "%{$search}%");
+                })->orWhereHas('user', function ($q2) use ($search) {
+                    $q2->where('name', 'like', "%{$search}%");
+                });
+            });
+        }
+
+        // Fitur Filter Kategori
+        if ($request->filled('category')) {
+            $category = $request->category;
+            $query->whereHas('item', function ($q) use ($category) {
+                $q->where('category_id', $category);
+            });
+        }
+
+        $transactions = $query->latest()->get();
+        $categories = \App\Models\Category::all();
+
+        return view('transactions.index', compact('transactions', 'categories'));
     }
 
     /**

@@ -14,12 +14,40 @@ class LoanController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(\Illuminate\Http\Request $request)
     {
-        $loans = Loan::with(['item', 'user'])
-            ->latest()
-            ->get();
-        return view('loans.index', compact('loans'));
+        $query = Loan::with(['item', 'user']);
+
+        // Batasi data untuk guru (hanya lihat datanya sendiri)
+        if (!Auth::user()->hasAnyRole(['admin', 'pimpinan'])) {
+            $query->where('user_id', Auth::id());
+        }
+
+        // Fitur Pencarian
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->whereHas('item', function ($q2) use ($search) {
+                    $q2->where('name', 'like', "%{$search}%")
+                       ->orWhere('item_code', 'like', "%{$search}%");
+                })->orWhereHas('user', function ($q2) use ($search) {
+                    $q2->where('name', 'like', "%{$search}%");
+                });
+            });
+        }
+
+        // Fitur Filter Kategori
+        if ($request->filled('category')) {
+            $category = $request->category;
+            $query->whereHas('item', function ($q) use ($category) {
+                $q->where('category_id', $category);
+            });
+        }
+
+        $loans = $query->latest()->get();
+        $categories = \App\Models\Category::all();
+
+        return view('loans.index', compact('loans', 'categories'));
     }
 
     /**

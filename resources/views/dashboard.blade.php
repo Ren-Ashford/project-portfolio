@@ -106,6 +106,7 @@
             </div>
 
             <!-- Two Column Section -->
+            @hasanyrole('admin|pimpinan')
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 <!-- Low Stock Alert -->
                 <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg border border-red-100">
@@ -175,6 +176,7 @@
                     </div>
                 </div>
             </div>
+            @endhasanyrole
 
         </div>
     </div>
